@@ -1,0 +1,66 @@
+name: Build BONEWALKER Android APK
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "spider-horror.html"
+      - ".github/workflows/spider-android-apk.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Prepare standalone BONEWALKER app
+        run: |
+          mkdir -p www
+          cp spider-horror.html www/index.html
+          npm init -y
+          npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
+          npx cap init "BONEWALKER" "com.soulkeen.bonewalker" --web-dir=www
+          npx cap add android
+          npx cap sync android
+
+      - name: Build Android APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Rename APK
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk BONEWALKER.apk
+
+      - name: Upload workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: BONEWALKER-Android-APK
+          path: BONEWALKER.apk
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Publish direct APK download
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: bonewalker-v1.0.0
+          name: BONEWALKER Android v1.0.0
+          files: BONEWALKER.apk
+          make_latest: false
+          fail_on_unmatched_files: true
