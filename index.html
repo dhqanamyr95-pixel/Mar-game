@@ -145,10 +145,10 @@ sync();renderShop();
   for(let i=0;i<8;i++){const group=new THREE.Group(),fruit=makeSphere(.28,red,20),st=new THREE.Mesh(new THREE.CylinderGeometry(.025,.035,.18,8),stem);st.position.y=.29;group.add(fruit,st);scene.add(group);apples3.push(group)}
   const gold=mat(0xf3c85e,.2,.7);
   for(let i=0;i<8;i++){const group=new THREE.Group(),coin=new THREE.Mesh(new THREE.CylinderGeometry(.24,.24,.07,32),gold);coin.rotation.x=Math.PI/2;group.add(coin);scene.add(group);coins3.push(group)}
-  resize();window.addEventListener('resize',resize);animate();
+  resize();window.addEventListener('resize',resize);const oldStart=window.startGame;if(oldStart)window.startGame=function(){oldStart();setTimeout(resize,80)};animate();
  }
  function mapPoint(p){const w=window.marWidth||innerWidth,h=window.marHeight||innerHeight;return {x:(p.x/w-.5)*17,y:(.5-p.y/h)*Math.max(10,17*h/w)}}
- function resize(){if(!renderer)return;const host=document.getElementById('mar3d');if(!host)return;const w=host.clientWidth,h=host.clientHeight;renderer.setSize(w,h,false);camera.left=-8.5;camera.right=8.5;camera.top=8.5*h/w;camera.bottom=-8.5*h/w;camera.updateProjectionMatrix()}
+ function resize(){if(!renderer)return;const host=document.getElementById('mar3d');if(!host)return;const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);camera.left=-8.5;camera.right=8.5;camera.top=8.5*h/w;camera.bottom=-8.5*h/w;camera.updateProjectionMatrix()}
  function animate(){if(!ready)return;requestAnimationFrame(animate);if(!renderer)return;
   const s=window.marSnake||[],a=window.marApples||[],c=window.marCoins||[];
   for(let i=0;i<body.length;i++){const p=s[Math.min(s.length-1,Math.floor(i*s.length/body.length))];if(p){const q=mapPoint(p);body[i].position.set(q.x,q.y,.05+(body.length-i)*.001);const scale=1-i/body.length*.24;body[i].scale.set(scale,scale,scale)}body[i].visible=!!p}
