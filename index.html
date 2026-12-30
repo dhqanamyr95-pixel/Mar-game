@@ -122,7 +122,7 @@ sync();renderShop();
   if(ready||!window.THREE)return; ready=true;
   const host=document.createElement('div');host.id='mar3d';$('game').insertBefore(host,$('arena'));
   scene=new THREE.Scene();scene.background=new THREE.Color(0x06100b);scene.fog=new THREE.FogExp2(0x06100b,.018);
-  camera=new THREE.PerspectiveCamera(42,1,.1,100);camera.position.set(0,0,23);camera.lookAt(0,0,0);
+  camera=new THREE.OrthographicCamera(-8.5,8.5,8.5,-8.5,.1,100);camera.position.set(0,0,23);camera.lookAt(0,0,0);
   renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,powerPreference:'low-power'});
   renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputEncoding=THREE.sRGBEncoding;
   host.appendChild(renderer.domElement);
@@ -148,7 +148,7 @@ sync();renderShop();
   resize();window.addEventListener('resize',resize);animate();
  }
  function mapPoint(p){const w=window.marWidth||innerWidth,h=window.marHeight||innerHeight;return {x:(p.x/w-.5)*17,y:(.5-p.y/h)*Math.max(10,17*h/w)}}
- function resize(){if(!renderer)return;const host=document.getElementById('mar3d');if(!host)return;const w=host.clientWidth,h=host.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.position.z=Math.max(19,Math.min(28,23*w/Math.max(1,h)));camera.updateProjectionMatrix()}
+ function resize(){if(!renderer)return;const host=document.getElementById('mar3d');if(!host)return;const w=host.clientWidth,h=host.clientHeight;renderer.setSize(w,h,false);camera.left=-8.5;camera.right=8.5;camera.top=8.5*h/w;camera.bottom=-8.5*h/w;camera.updateProjectionMatrix()}
  function animate(){if(!ready)return;requestAnimationFrame(animate);if(!renderer)return;
   const s=window.marSnake||[],a=window.marApples||[],c=window.marCoins||[];
   for(let i=0;i<body.length;i++){const p=s[Math.min(s.length-1,Math.floor(i*s.length/body.length))];if(p){const q=mapPoint(p);body[i].position.set(q.x,q.y,.05+(body.length-i)*.001);const scale=1-i/body.length*.24;body[i].scale.set(scale,scale,scale)}body[i].visible=!!p}
