@@ -35,7 +35,7 @@
 <section id="shop" class="screen"><div class="top"><button class="secondary" onclick="show('home')">← بازگشت</button><div class="wallet"><div class="pill">🪙 <b id="shopCoins">120</b></div><div class="screenTitle">🏪 فروشگاه</div></div></div><div class="shopHead"><b>ظاهر خودت رو بساز</b><span class="muted">پیش‌نمایش آیتم‌ها</span></div><div class="tabs" id="tabs"></div><div class="scroll" style="flex:1"><div class="items" id="items"></div></div></section>
 <section id="records" class="screen"><div class="top"><button class="secondary" onclick="show('home')">← بازگشت</button><div class="screenTitle">🏆 رکوردها</div></div><div class="panel"><div class="muted">بیشترین امتیاز ثبت‌شده</div><div style="font-size:40px;font-weight:900;color:var(--gold);margin:12px 0" id="best">۰</div><div class="row"><span>موجودی سکه</span><b id="recordCoins">۱۲۰ 🪙</b></div></div><div class="panel"><b>راهنمای بازی</b><p class="muted">انگشتت را روی صفحه بگذار تا نشانگر حرکت ظاهر شود. مار همیشه حرکت می‌کند و به سمت نقطه انتخابی می‌رود. سیب‌ها امتیاز و سکه‌ها پول می‌دهند.</p></div></section>
 <section id="market" class="screen"><div class="top"><button class="secondary" onclick="show('home')">← بازگشت</button><div class="screenTitle">♻️ خرید و فروش</div></div><div class="panel"><b>فروش وسایل خودت</b><p class="muted">وسایل خریداری‌شده را با ۸۰٪ قیمت اولیه بفروش. وسایل رایگان قابل فروش نیستند.</p><div id="sellList" class="items" style="margin-top:14px"></div></div></section>
-<section id="game" class="screen game"><canvas id="arena"></canvas><div class="gameTop"><div class="gameHud">امتیاز <b id="score">۰</b></div><div class="gameHud">🪙 <b id="gameCoins">۱۲۰</b></div><button class="gameHud" id="soundBtn" onclick="toggleSound()">🔊 صدا</button><button class="gameHud" onclick="pauseGame()">Ⅱ مکث</button></div><div class="gameBottom"><div class="gameHud" id="cameraLabel">◉ نمای بالا</div><button class="gameHud" onclick="toggleCamera()">◫ تغییر دوربین</button><div class="gameHud">برای هدایت لمس کن</div></div><div class="overlay" id="pause"><div class="dialog"><h2>بازی متوقف شد</h2><p>هر وقت آماده بودی ادامه بده.</p><div class="actions"><button class="primary" onclick="resumeGame()">ادامه</button><button class="secondary" onclick="endToHome()">خروج</button></div></div></div><div class="overlay" id="over"><div class="dialog"><div style="font-size:38px">🐍</div><h2>پایان بازی</h2><p>امتیاز تو: <b id="finalScore">۰</b></p><div class="actions"><button class="primary" onclick="startGame()">دوباره بازی کن</button><button class="secondary" onclick="endToHome()">صفحه اصلی</button></div></div></div></section>
+<section id="game" class="screen game"><canvas id="arena"></canvas><div class="gameTop"><div class="gameHud">امتیاز <b id="score">۰</b></div><div class="gameHud">🪙 <b id="gameCoins">۱۲۰</b></div><button class="gameHud" onclick="pauseGame()">Ⅱ مکث</button></div><div class="gameBottom"><div class="gameHud">◉ دوربین سه‌بعدی از بالا</div><div class="gameHud">برای هدایت لمس کن</div></div><div class="overlay" id="pause"><div class="dialog"><h2>بازی متوقف شد</h2><p>هر وقت آماده بودی ادامه بده.</p><div class="actions"><button class="primary" onclick="resumeGame()">ادامه</button><button class="secondary" onclick="endToHome()">خروج</button></div></div></div><div class="overlay" id="over"><div class="dialog"><div style="font-size:38px">🐍</div><h2>پایان بازی</h2><p>امتیاز تو: <b id="finalScore">۰</b></p><div class="actions"><button class="primary" onclick="startGame()">دوباره بازی کن</button><button class="secondary" onclick="endToHome()">صفحه اصلی</button></div></div></div></section>
 </main>
 <script>
 const $=id=>document.getElementById(id), fa=n=>Math.floor(n).toLocaleString('fa-IR');
@@ -103,5 +103,62 @@ ctx.setLineDash([5,9]);ctx.strokeStyle='#efffe255';ctx.lineWidth=1.5;ctx.beginPa
 ctx.fillStyle='#efffe2aa';ctx.beginPath();ctx.arc(target.x,target.y,4,0,Math.PI*2);ctx.fill();
 if(camera)ctx.restore();
 }
+Object.defineProperties(window,{marSnake:{get:()=>snake},marApples:{get:()=>apples},marCoins:{get:()=>coins},marWidth:{get:()=>W},marHeight:{get:()=>H}});
 sync();renderShop();
-</script></body></html>
+</script>
+<style>
+#mar3d{position:absolute;inset:0;z-index:1;overflow:hidden;touch-action:none}
+#mar3d canvas{display:block;width:100%;height:100%}
+.gameTop,.gameBottom,.overlay{z-index:4}
+#arena{display:none}
+</style>
+<script>
+(function(){
+ let renderer,scene,camera,body=[],apples3=[],coins3=[],head,earth,stars=[],lastSize='';
+ let ready=false;
+ const mat=(color,roughness=.42,metalness=.05)=>new THREE.MeshStandardMaterial({color,roughness,metalness});
+ function makeSphere(radius,material,segments=24){return new THREE.Mesh(new THREE.SphereGeometry(radius,segments,segments),material)}
+ function init(){
+  if(ready||!window.THREE)return; ready=true;
+  const host=document.createElement('div');host.id='mar3d';$('game').insertBefore(host,$('arena'));
+  scene=new THREE.Scene();scene.background=new THREE.Color(0x06100b);scene.fog=new THREE.FogExp2(0x06100b,.018);
+  camera=new THREE.OrthographicCamera(-8.5,8.5,8.5,-8.5,.1,100);camera.position.set(0,0,23);camera.lookAt(0,0,0);
+  renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,powerPreference:'low-power'});
+  renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputEncoding=THREE.sRGBEncoding;
+  host.appendChild(renderer.domElement);
+  scene.add(new THREE.HemisphereLight(0xc8f5db,0x07120b,1.25));
+  const key=new THREE.DirectionalLight(0xffffff,2.0);key.position.set(-5,8,12);key.castShadow=true;key.shadow.mapSize.set(1024,1024);scene.add(key);
+  const fill=new THREE.PointLight(0x54d8ff,1.4,30);fill.position.set(7,-4,6);scene.add(fill);
+  const floor=new THREE.Mesh(new THREE.PlaneGeometry(200,200),mat(0x10291b,.9));floor.position.z=-1.2;floor.receiveShadow=true;scene.add(floor);
+  const grid=new THREE.GridHelper(36,36,0x4a9c64,0x23513a);grid.rotation.x=Math.PI/2;grid.position.z=-1.1;grid.material.transparent=true;grid.material.opacity=.22;scene.add(grid);
+  const ring=new THREE.Mesh(new THREE.TorusGeometry(7,.035,8,100),new THREE.MeshBasicMaterial({color:0x4de5b2,transparent:true,opacity:.25}));ring.position.set(5,4,-.5);ring.rotation.set(.2,.3,-.4);scene.add(ring);
+  earth=makeSphere(1.5,new THREE.MeshStandardMaterial({color:0x277a73,roughness:.55,metalness:.12}));earth.position.set(5.6,4.4,-.1);earth.castShadow=true;scene.add(earth);
+  const cloud=makeSphere(1.54,new THREE.MeshBasicMaterial({color:0x8be9c0,wireframe:true,transparent:true,opacity:.12}));cloud.position.copy(earth.position);scene.add(cloud);
+  const starMat=new THREE.PointsMaterial({color:0xb6f5c7,size:.045,transparent:true,opacity:.6});
+  const starGeo=new THREE.BufferGeometry(),positions=[];for(let i=0;i<220;i++)positions.push((Math.random()-.5)*34,(Math.random()-.5)*24,-.7-Math.random()*1.5);starGeo.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));scene.add(new THREE.Points(starGeo,starMat));
+  const green=mat(0x65c878,.27,.12),light=mat(0xa6eea0,.3,.08),dark=mat(0x204f2c,.5,.08);
+  for(let i=0;i<80;i++){const m=makeSphere(.39, i%4===0?light:green,20);m.castShadow=true;m.receiveShadow=true;scene.add(m);body.push(m)}
+  head=makeSphere(.55,light,32);head.castShadow=true;scene.add(head);
+  const eyeMat=mat(0xf3ffe9,.18),pupilMat=mat(0x071b0d,.12);
+  for(const x of [-.2,.2]){const eye=makeSphere(.12,eyeMat,16);eye.position.set(x,.22,.43);head.add(eye);const pupil=makeSphere(.055,pupilMat,12);pupil.position.set(x,.24,.53);head.add(pupil)}
+  const red=mat(0xef5550,.24),stem=mat(0x9be27c,.5);
+  for(let i=0;i<8;i++){const group=new THREE.Group(),fruit=makeSphere(.28,red,20),st=new THREE.Mesh(new THREE.CylinderGeometry(.025,.035,.18,8),stem);st.position.y=.29;group.add(fruit,st);scene.add(group);apples3.push(group)}
+  const gold=mat(0xf3c85e,.2,.7);
+  for(let i=0;i<8;i++){const group=new THREE.Group(),coin=new THREE.Mesh(new THREE.CylinderGeometry(.24,.24,.07,32),gold);coin.rotation.x=Math.PI/2;group.add(coin);scene.add(group);coins3.push(group)}
+  resize();window.addEventListener('resize',resize);const oldStart=window.startGame;if(oldStart)window.startGame=function(){oldStart();setTimeout(resize,80)};animate();
+ }
+ function mapPoint(p){const w=window.marWidth||innerWidth,h=window.marHeight||innerHeight;return {x:(p.x/w-.5)*17,y:(.5-p.y/h)*Math.max(10,17*h/w)}}
+ function resize(){if(!renderer)return;const host=document.getElementById('mar3d');if(!host)return;const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);camera.left=-8.5;camera.right=8.5;camera.top=8.5*h/w;camera.bottom=-8.5*h/w;camera.updateProjectionMatrix()}
+ function animate(){if(!ready)return;requestAnimationFrame(animate);if(!renderer)return;
+  const s=window.marSnake||[],a=window.marApples||[],c=window.marCoins||[];
+  for(let i=0;i<body.length;i++){const p=s[Math.min(s.length-1,Math.floor(i*s.length/body.length))];if(p){const q=mapPoint(p);body[i].position.set(q.x,q.y,.05+(body.length-i)*.001);const scale=1-i/body.length*.24;body[i].scale.set(scale,scale,scale)}body[i].visible=!!p}
+  if(s[0]){const p=mapPoint(s[0]);head.position.set(p.x,p.y,.4);if(s[1]){const q=mapPoint(s[1]);head.rotation.z=Math.atan2(p.y-q.y,p.x-q.x)-Math.PI/2}}
+  for(let i=0;i<apples3.length;i++){const p=a[i];apples3[i].visible=!!p;if(p){const q=mapPoint(p);apples3[i].position.set(q.x,q.y,.15);apples3[i].rotation.z+=.012}}
+  for(let i=0;i<coins3.length;i++){const p=c[i];coins3[i].visible=!!p;if(p){const q=mapPoint(p);coins3[i].position.set(q.x,q.y,.2);coins3[i].rotation.y+=.045}}
+  earth.rotation.y+=.0015;earth.rotation.x+=.0004;renderer.render(scene,camera);
+ }
+ window.initMar3D=init;
+ const loader=document.createElement('script');loader.src='./three.min.js';loader.onload=init;loader.onerror=function(){const fallback=document.createElement('script');fallback.src='https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js';fallback.onload=init;document.head.appendChild(fallback)};document.head.appendChild(loader);
+})();
+</script>
+</body></html>
